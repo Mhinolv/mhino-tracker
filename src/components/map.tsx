@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { LocationData } from '@/lib/google-sheets';
 
@@ -28,6 +28,7 @@ const Polyline = dynamic(
 
 interface MapProps {
   locations: LocationData[];
+  selectedLocationId?: string | null;
 }
 
 // Routing component that fetches real road routes and displays them
@@ -65,20 +66,33 @@ function RoutingControl({ waypoints }: { waypoints: [number, number][] }) {
     });
   }, [waypoints]);
 
-  if (loading || routeCoordinates.length < 2) return null;
+  if (loading && waypoints.length > 1) {
+    return (
+      <Polyline
+        positions={waypoints}
+        color="#4edea3"
+        weight={3}
+        opacity={0.5}
+        dashArray="8 12"
+      />
+    );
+  }
+
+  if (routeCoordinates.length < 2) return null;
 
   return (
     <Polyline
       positions={routeCoordinates}
-      color="#3b82f6"
-      weight={4}
-      opacity={0.7}
+      color="#00f0ff"
+      weight={5}
+      opacity={0.9}
     />
   );
 }
 
-export function Map({ locations }: MapProps) {
+export function Map({ locations, selectedLocationId }: MapProps) {
   const [isClient, setIsClient] = useState(false);
+  const [leaflet, setLeaflet] = useState<typeof import('leaflet') | null>(null);
 
   useEffect(() => {
     setIsClient(true);
@@ -92,49 +106,81 @@ export function Map({ locations }: MapProps) {
           iconUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon.png',
           shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
         });
+        setLeaflet(L);
       });
     }
   }, []);
 
+  // Sort locations by timestamp to get the most recent location for centering
+  const locationsByRecent = useMemo(() => [...locations].sort((a, b) =>
+    new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
+  ), [locations]);
+
+  const sortedLocations = useMemo(() => [...locations].sort((a, b) =>
+    new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
+  ), [locations]);
+
+  const markerIcons = useMemo(() =>
+    leaflet
+      ? sortedLocations.map((_, index) =>
+          leaflet.divIcon({
+            className: `mhino-map-marker ${
+              sortedLocations[index].id === selectedLocationId ? 'mhino-map-marker-selected' : ''
+            }`,
+            html: `<span>${index + 1}</span>`,
+            iconSize: [34, 42],
+            iconAnchor: [17, 40],
+            popupAnchor: [0, -36],
+          })
+        )
+      : [],
+  [leaflet, selectedLocationId, sortedLocations]
+  );
+
   if (!isClient) {
     return (
-      <div className="w-full h-[500px] bg-gray-200 rounded-lg flex items-center justify-center">
-        <p>Loading map...</p>
+      <div className="flex h-[520px] w-full items-center justify-center rounded-xl bg-muted md:h-[620px]">
+        <div className="rounded-lg border border-white/10 bg-card/90 px-4 py-2 text-sm font-medium text-muted-foreground shadow-sm backdrop-blur">
+          Preparing map...
+        </div>
       </div>
     );
   }
 
-  // Sort locations by timestamp to get the most recent location for centering
-  const locationsByRecent = [...locations].sort((a, b) =>
-    new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
-  );
+  const selectedLocation = sortedLocations.find((location) => location.id === selectedLocationId);
 
-  // Center on the most recent location
-  const center: [number, number] = locationsByRecent.length > 0
-    ? [locationsByRecent[0].latitude, locationsByRecent[0].longitude]
+  // Center on the selected location when history is clicked, otherwise the most recent location.
+  const centerSource = selectedLocation || locationsByRecent[0];
+  const center: [number, number] = centerSource
+    ? [centerSource.latitude, centerSource.longitude]
     : [40.7128, -74.0060]; // Default to NYC
-
-  // Sort locations by timestamp for route tracing (chronological order)
-  const sortedLocations = [...locations].sort((a, b) =>
-    new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
-  );
 
   // Create route path coordinates
   const routePath = sortedLocations.map(location => [
     location.latitude,
     location.longitude
   ] as [number, number]);
+  const focusedLocation = selectedLocation || locationsByRecent[0];
 
   return (
-    <div className="w-full h-[500px] rounded-lg overflow-hidden">
+    <div className="relative h-[520px] w-full overflow-hidden rounded-xl bg-muted md:h-[620px]">
+      <div className="pointer-events-none absolute left-4 top-4 z-[500] rounded-xl border border-white/10 bg-card/80 px-4 py-3 shadow-[0_20px_40px_rgb(0_240_255/0.08)] backdrop-blur-xl">
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary/70">
+          {selectedLocation ? 'Selected stop' : 'Latest stop'}
+        </p>
+        <p className="mt-1 max-w-48 truncate text-sm font-semibold">
+          {focusedLocation?.address || 'No location yet'}
+        </p>
+      </div>
       <MapContainer
+        key={selectedLocationId ?? 'latest'}
         center={center}
-        zoom={10}
+        zoom={selectedLocation ? 12 : 10}
         className="w-full h-full"
       >
         <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+          url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
         />
         
         {/* Road-following route connecting points in chronological order */}
@@ -146,14 +192,21 @@ export function Map({ locations }: MapProps) {
           <Marker
             key={location.id}
             position={[location.latitude, location.longitude]}
+            {...(markerIcons[index] ? { icon: markerIcons[index] } : {})}
           >
             <Popup>
-              <div className="space-y-2">
-                <p><strong>Stop #{index + 1}</strong></p>
-                <p><strong>Time:</strong> {new Date(location.timestamp).toLocaleString()}</p>
-                {location.address && <p><strong>Address:</strong> {location.address}</p>}
-                {location.notes && <p><strong>Notes:</strong> {location.notes}</p>}
-                <p><strong>Coordinates:</strong> {location.latitude.toFixed(6)}, {location.longitude.toFixed(6)}</p>
+              <div className="min-w-56 space-y-2">
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">
+                  Stop #{index + 1}
+                </p>
+                <p className="text-base font-semibold">{location.address || 'Unknown location'}</p>
+                <p className="text-sm text-muted-foreground">
+                  {new Date(location.timestamp).toLocaleString()}
+                </p>
+                {location.notes && <p className="text-sm italic text-muted-foreground">{location.notes}</p>}
+                <p className="rounded-lg bg-input px-2 py-1 font-mono text-xs text-muted-foreground">
+                  {location.latitude.toFixed(6)}, {location.longitude.toFixed(6)}
+                </p>
               </div>
             </Popup>
           </Marker>

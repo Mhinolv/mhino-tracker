@@ -228,7 +228,6 @@ export async function getRouteForWaypoints(waypoints: [number, number][]): Promi
   for (let i = 0; i < waypoints.length - 1; i++) {
     const start = { lat: waypoints[i][0], lng: waypoints[i][1] };
     const end = { lat: waypoints[i + 1][0], lng: waypoints[i + 1][1] };
-    const segmentKey = getCacheKey(start, end);
 
     try {
       const routeSegment = await getRoute(start, end);
