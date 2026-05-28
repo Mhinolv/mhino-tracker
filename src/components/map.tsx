@@ -70,9 +70,9 @@ function RoutingControl({ waypoints }: { waypoints: [number, number][] }) {
     return (
       <Polyline
         positions={waypoints}
-        color="#4edea3"
+        color="#466557"
         weight={3}
-        opacity={0.5}
+        opacity={0.45}
         dashArray="8 12"
       />
     );
@@ -83,9 +83,9 @@ function RoutingControl({ waypoints }: { waypoints: [number, number][] }) {
   return (
     <Polyline
       positions={routeCoordinates}
-      color="#00f0ff"
+      color="#984127"
       weight={5}
-      opacity={0.9}
+      opacity={0.86}
     />
   );
 }
@@ -139,8 +139,8 @@ export function Map({ locations, selectedLocationId }: MapProps) {
 
   if (!isClient) {
     return (
-      <div className="flex h-[520px] w-full items-center justify-center rounded-xl bg-muted md:h-[620px]">
-        <div className="rounded-lg border border-white/10 bg-card/90 px-4 py-2 text-sm font-medium text-muted-foreground shadow-sm backdrop-blur">
+      <div className="flex h-[520px] w-full items-center justify-center rounded-lg bg-muted md:h-[620px]">
+        <div className="rounded-md border border-border/70 bg-card/95 px-4 py-2 text-sm font-medium text-muted-foreground shadow-sm">
           Preparing map...
         </div>
       </div>
@@ -163,9 +163,9 @@ export function Map({ locations, selectedLocationId }: MapProps) {
   const focusedLocation = selectedLocation || locationsByRecent[0];
 
   return (
-    <div className="relative h-[520px] w-full overflow-hidden rounded-xl bg-muted md:h-[620px]">
-      <div className="pointer-events-none absolute left-4 top-4 z-[500] rounded-xl border border-white/10 bg-card/80 px-4 py-3 shadow-[0_20px_40px_rgb(0_240_255/0.08)] backdrop-blur-xl">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary/70">
+    <div className="relative h-[520px] w-full overflow-hidden rounded-lg bg-muted md:h-[620px]">
+      <div className="pointer-events-none absolute left-4 top-4 z-[500] rounded-lg border border-border/70 bg-card/95 px-4 py-3 shadow-[0_18px_36px_rgb(45_27_24/0.12)]">
+        <p className="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-primary">
           {selectedLocation ? 'Selected stop' : 'Latest stop'}
         </p>
         <p className="mt-1 max-w-48 truncate text-sm font-semibold">
@@ -180,7 +180,7 @@ export function Map({ locations, selectedLocationId }: MapProps) {
       >
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
-          url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
+          url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
         />
         
         {/* Road-following route connecting points in chronological order */}
@@ -196,7 +196,7 @@ export function Map({ locations, selectedLocationId }: MapProps) {
           >
             <Popup>
               <div className="min-w-56 space-y-2">
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">
+                <p className="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-primary">
                   Stop #{index + 1}
                 </p>
                 <p className="text-base font-semibold">{location.address || 'Unknown location'}</p>

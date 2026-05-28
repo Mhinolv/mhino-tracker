@@ -38,9 +38,9 @@ export function LocationList({
 }: LocationListProps) {
   if (locations.length === 0) {
     return (
-      <Card className="overflow-hidden rounded-2xl border-white/10 bg-card/80 py-0 shadow-[0_20px_60px_rgb(0_240_255/0.05)] backdrop-blur-xl">
+      <Card className="overflow-hidden rounded-lg border-border/60 bg-card/90 py-0 shadow-[0_24px_60px_rgb(45_27_24/0.08)]">
         <CardHeader className="px-6 py-6">
-          <div className="flex size-12 items-center justify-center rounded-xl bg-primary/15 text-primary">
+          <div className="flex size-12 items-center justify-center rounded-lg bg-primary/10 text-primary">
             <MapPin className="size-6" />
           </div>
           <CardTitle className="text-xl tracking-tight">No locations yet</CardTitle>
@@ -58,11 +58,11 @@ export function LocationList({
     .reverse();
 
   return (
-    <Card className="overflow-hidden rounded-2xl border-white/10 bg-card/80 py-0 shadow-[0_20px_60px_rgb(0_240_255/0.05)] backdrop-blur-xl">
-      <CardHeader className="border-b border-white/10 bg-muted/55 px-6 py-5">
+    <Card className="overflow-hidden rounded-lg border-border/60 bg-card/90 py-0 shadow-[0_24px_60px_rgb(45_27_24/0.08)]">
+      <CardHeader className="border-b border-border/70 bg-muted/70 px-6 py-5">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-primary/70">
+            <p className="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-primary">
               Timeline
             </p>
             <CardTitle className="mt-1 text-xl tracking-tight">Location history</CardTitle>
@@ -83,7 +83,7 @@ export function LocationList({
               <div
                 className={`relative z-10 flex size-9 shrink-0 items-center justify-center rounded-full border-2 text-xs font-bold shadow-sm ${
                   index === 0
-                    ? 'border-primary bg-primary text-primary-foreground shadow-[0_0_20px_rgb(0_240_255/0.2)]'
+                    ? 'border-primary bg-primary text-primary-foreground shadow-[0_10px_22px_rgb(152_65_39/0.16)]'
                     : 'border-background bg-muted text-muted-foreground'
                 }`}
               >
@@ -93,16 +93,16 @@ export function LocationList({
               <button
                 type="button"
                 onClick={() => onSelectLocation?.(location.id)}
-                className={`group flex-1 rounded-xl border p-4 text-left shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-primary/45 hover:shadow-[0_20px_40px_rgb(0_240_255/0.08)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 ${
+                className={`group flex-1 rounded-lg border p-4 text-left shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-primary/45 hover:shadow-[0_18px_36px_rgb(45_27_24/0.1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 ${
                   selectedLocationId === location.id
                     ? 'border-primary/70 bg-primary/10'
-                    : 'border-white/10 bg-card/75'
+                    : 'border-border/60 bg-card/75'
                 }`}
                 aria-pressed={selectedLocationId === location.id}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <div className="mb-1 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-primary/70">
+                    <div className="mb-1 flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-[0.08em] text-primary">
                       <Navigation className="size-3.5" />
                       Stop {stopNumber}
                     </div>
@@ -111,28 +111,28 @@ export function LocationList({
                     </h3>
                   </div>
                   {index === 0 && (
-                    <span className="rounded-lg bg-secondary px-2.5 py-1 text-xs font-semibold text-secondary-foreground">
+                    <span className="rounded-md bg-secondary px-2.5 py-1 font-mono text-xs font-semibold text-secondary-foreground">
                       Latest
                     </span>
                   )}
                 </div>
 
                 <div className="mt-3 flex flex-wrap gap-2 text-xs text-muted-foreground">
-                  <span className="inline-flex items-center gap-1.5 rounded-lg bg-input px-2.5 py-1">
+                  <span className="inline-flex items-center gap-1.5 rounded-md bg-input px-2.5 py-1">
                     <CalendarDays className="size-3.5" />
                     {formatDate(location.timestamp)}
                   </span>
-                  <span className="inline-flex items-center gap-1.5 rounded-lg bg-input px-2.5 py-1">
+                  <span className="inline-flex items-center gap-1.5 rounded-md bg-input px-2.5 py-1">
                     <Clock3 className="size-3.5" />
                     {formatTime(location.timestamp)}
                   </span>
-                  <span className="rounded-lg bg-input px-2.5 py-1 font-mono">
+                  <span className="rounded-md bg-input px-2.5 py-1 font-mono">
                     {location.latitude.toFixed(4)}, {location.longitude.toFixed(4)}
                   </span>
                 </div>
 
                 {location.notes && (
-                  <p className="mt-3 rounded-xl bg-muted/70 px-3 py-2 text-sm italic text-muted-foreground">
+                  <p className="mt-3 rounded-lg bg-muted/70 px-3 py-2 text-sm italic text-muted-foreground">
                     {location.notes}
                   </p>
                 )}
