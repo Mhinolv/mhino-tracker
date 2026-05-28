@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
-import { LocationData } from '@/lib/google-sheets';
+import { LocationStop } from '@/lib/location-clusters';
 
 // Dynamically import Leaflet to avoid SSR issues
 const MapContainer = dynamic(
@@ -27,8 +27,8 @@ const Polyline = dynamic(
 );
 
 interface MapProps {
-  locations: LocationData[];
-  selectedLocationId?: string | null;
+  stops: LocationStop[];
+  selectedStopId?: string | null;
 }
 
 // Routing component that fetches real road routes and displays them
@@ -90,7 +90,7 @@ function RoutingControl({ waypoints }: { waypoints: [number, number][] }) {
   );
 }
 
-export function Map({ locations, selectedLocationId }: MapProps) {
+export function Map({ stops, selectedStopId }: MapProps) {
   const [isClient, setIsClient] = useState(false);
   const [leaflet, setLeaflet] = useState<typeof import('leaflet') | null>(null);
 
@@ -111,21 +111,21 @@ export function Map({ locations, selectedLocationId }: MapProps) {
     }
   }, []);
 
-  // Sort locations by timestamp to get the most recent location for centering
-  const locationsByRecent = useMemo(() => [...locations].sort((a, b) =>
+  // Sort stops by timestamp to get the most recent stop for centering
+  const stopsByRecent = useMemo(() => [...stops].sort((a, b) =>
     new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
-  ), [locations]);
+  ), [stops]);
 
-  const sortedLocations = useMemo(() => [...locations].sort((a, b) =>
-    new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
-  ), [locations]);
+  const sortedStops = useMemo(() => [...stops].sort((a, b) =>
+    new Date(a.startTimestamp).getTime() - new Date(b.startTimestamp).getTime()
+  ), [stops]);
 
   const markerIcons = useMemo(() =>
     leaflet
-      ? sortedLocations.map((_, index) =>
+      ? sortedStops.map((_, index) =>
           leaflet.divIcon({
             className: `mhino-map-marker ${
-              sortedLocations[index].id === selectedLocationId ? 'mhino-map-marker-selected' : ''
+              sortedStops[index].id === selectedStopId ? 'mhino-map-marker-selected' : ''
             }`,
             html: `<span>${index + 1}</span>`,
             iconSize: [34, 42],
@@ -134,7 +134,7 @@ export function Map({ locations, selectedLocationId }: MapProps) {
           })
         )
       : [],
-  [leaflet, selectedLocationId, sortedLocations]
+  [leaflet, selectedStopId, sortedStops]
   );
 
   if (!isClient) {
@@ -147,35 +147,35 @@ export function Map({ locations, selectedLocationId }: MapProps) {
     );
   }
 
-  const selectedLocation = sortedLocations.find((location) => location.id === selectedLocationId);
+  const selectedStop = sortedStops.find((stop) => stop.id === selectedStopId);
 
-  // Center on the selected location when history is clicked, otherwise the most recent location.
-  const centerSource = selectedLocation || locationsByRecent[0];
+  // Center on the selected stop when history is clicked, otherwise the most recent stop.
+  const centerSource = selectedStop || stopsByRecent[0];
   const center: [number, number] = centerSource
     ? [centerSource.latitude, centerSource.longitude]
     : [40.7128, -74.0060]; // Default to NYC
 
   // Create route path coordinates
-  const routePath = sortedLocations.map(location => [
-    location.latitude,
-    location.longitude
+  const routePath = sortedStops.map(stop => [
+    stop.latitude,
+    stop.longitude
   ] as [number, number]);
-  const focusedLocation = selectedLocation || locationsByRecent[0];
+  const focusedStop = selectedStop || stopsByRecent[0];
 
   return (
     <div className="relative h-[520px] w-full overflow-hidden rounded-lg bg-muted md:h-[620px]">
       <div className="pointer-events-none absolute left-4 top-4 z-[500] rounded-lg border border-border/70 bg-card/95 px-4 py-3 shadow-[0_18px_36px_rgb(45_27_24/0.12)]">
         <p className="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-primary">
-          {selectedLocation ? 'Selected stop' : 'Latest stop'}
+          {selectedStop ? 'Selected stop' : 'Latest stop'}
         </p>
         <p className="mt-1 max-w-48 truncate text-sm font-semibold">
-          {focusedLocation?.address || 'No location yet'}
+          {focusedStop?.address || 'No location yet'}
         </p>
       </div>
       <MapContainer
-        key={selectedLocationId ?? 'latest'}
+        key={selectedStopId ?? 'latest'}
         center={center}
-        zoom={selectedLocation ? 12 : 10}
+        zoom={selectedStop ? 12 : 10}
         className="w-full h-full"
       >
         <TileLayer
@@ -188,10 +188,10 @@ export function Map({ locations, selectedLocationId }: MapProps) {
           <RoutingControl waypoints={routePath} />
         )}
         
-        {sortedLocations.map((location, index) => (
+        {sortedStops.map((stop, index) => (
           <Marker
-            key={location.id}
-            position={[location.latitude, location.longitude]}
+            key={stop.id}
+            position={[stop.latitude, stop.longitude]}
             {...(markerIcons[index] ? { icon: markerIcons[index] } : {})}
           >
             <Popup>
@@ -199,13 +199,19 @@ export function Map({ locations, selectedLocationId }: MapProps) {
                 <p className="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-primary">
                   Stop #{index + 1}
                 </p>
-                <p className="text-base font-semibold">{location.address || 'Unknown location'}</p>
+                <p className="text-base font-semibold">{stop.address || 'Unknown location'}</p>
                 <p className="text-sm text-muted-foreground">
-                  {new Date(location.timestamp).toLocaleString()}
+                  {new Date(stop.startTimestamp).toLocaleString()}
+                  {stop.count > 1 && ` - ${new Date(stop.endTimestamp).toLocaleString()}`}
                 </p>
-                {location.notes && <p className="text-sm italic text-muted-foreground">{location.notes}</p>}
+                {stop.count > 1 && (
+                  <p className="rounded-lg bg-accent px-2 py-1 font-mono text-xs text-accent-foreground">
+                    {stop.count} nearby check-ins collapsed
+                  </p>
+                )}
+                {stop.notes && <p className="text-sm italic text-muted-foreground">{stop.notes}</p>}
                 <p className="rounded-lg bg-input px-2 py-1 font-mono text-xs text-muted-foreground">
-                  {location.latitude.toFixed(6)}, {location.longitude.toFixed(6)}
+                  {stop.latitude.toFixed(6)}, {stop.longitude.toFixed(6)}
                 </p>
               </div>
             </Popup>

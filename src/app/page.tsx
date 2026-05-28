@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Map } from '@/components/map';
 import { LocationList } from '@/components/location-list';
 import { LocationData } from '@/lib/google-sheets';
+import { clusterLocations } from '@/lib/location-clusters';
 import { MapPin } from 'lucide-react';
 
 function formatSignalTime(timestamp?: string) {
@@ -20,10 +21,10 @@ function formatSignalTime(timestamp?: string) {
   }).format(date);
 }
 
-function getUniquePlaceCount(locations: LocationData[]) {
+function getUniqueStopPlaceCount(stops: ReturnType<typeof clusterLocations>) {
   return new Set(
-    locations
-      .map((location) => location.address)
+    stops
+      .map((stop) => stop.address)
       .filter(Boolean)
   ).size;
 }
@@ -71,7 +72,7 @@ export default function Home() {
   const [locations, setLocations] = useState<LocationData[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [selectedLocationId, setSelectedLocationId] = useState<string | null>(null);
+  const [selectedStopId, setSelectedStopId] = useState<string | null>(null);
 
   const fetchLocations = async () => {
     try {
@@ -101,8 +102,17 @@ export default function Home() {
       ),
     [locations]
   );
+  const stops = useMemo(() => clusterLocations(locations), [locations]);
+  const sortedStops = useMemo(
+    () =>
+      [...stops].sort(
+        (a, b) => new Date(a.startTimestamp).getTime() - new Date(b.startTimestamp).getTime()
+      ),
+    [stops]
+  );
   const latestLocation = sortedLocations.at(-1);
-  const uniquePlaceCount = getUniquePlaceCount(locations);
+  const latestStop = sortedStops.at(-1);
+  const uniquePlaceCount = getUniqueStopPlaceCount(stops);
   const isInitialLoading = loading && locations.length === 0;
 
   return (
@@ -129,14 +139,14 @@ export default function Home() {
 
           <div className="relative mt-8 grid gap-3 sm:grid-cols-3">
             <StatCard
-              label="Recorded stops"
-              value={locations.length.toLocaleString()}
-              hint="Pulled from Google Sheets"
+              label="Journal stops"
+              value={stops.length.toLocaleString()}
+              hint={`${locations.length.toLocaleString()} raw location${locations.length !== 1 ? 's' : ''}`}
             />
             <StatCard
               label="Last signal"
               value={formatSignalTime(latestLocation?.timestamp)}
-              hint={latestLocation?.address || 'Awaiting location data'}
+              hint={latestStop?.address || 'Awaiting location data'}
             />
             <StatCard
               label="Places visited"
@@ -168,16 +178,17 @@ export default function Home() {
                   <h2 className="text-xl font-semibold tracking-tight">Route overview</h2>
                 </div>
                 <div className="rounded-md border border-border/70 bg-muted px-3 py-1 font-mono text-xs font-medium text-muted-foreground">
-                  {locations.length > 1 ? `${locations.length - 1} route segments` : 'No route yet'}
+                  {stops.length > 1 ? `${stops.length - 1} route segments` : 'No route yet'}
                 </div>
               </div>
-              <Map locations={locations} selectedLocationId={selectedLocationId} />
+              <Map stops={stops} selectedStopId={selectedStopId} />
             </div>
 
             <LocationList
-              locations={locations}
-              selectedLocationId={selectedLocationId}
-              onSelectLocation={setSelectedLocationId}
+              stops={stops}
+              rawLocationCount={locations.length}
+              selectedStopId={selectedStopId}
+              onSelectStop={setSelectedStopId}
             />
           </section>
         )}
